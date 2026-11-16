@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: BeanLifecycle
+server:
+  port: 8081
