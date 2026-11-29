@@ -36,10 +36,7 @@ public class ProductService {
     // Lấy sản phẩm theo ID
     public ProductResponse getProductById(Long id) {
 
-        Product product = productRepository.findById(id)
-                .orElseThrow(() ->
-                        new ProductNotFoundException("Không tìm thấy id " + id)
-                );
+        Product product = productRepository.findById(id);
 
         return toResponse(product);
     }
@@ -56,9 +53,7 @@ public class ProductService {
                 request.quantity()
         );
 
-        Product savedProduct = productRepository.save(product);
-
-        return toResponse(savedProduct);
+        return toResponse(productRepository.save(product));
     }
 
     // Cập nhật sản phẩm
@@ -67,12 +62,7 @@ public class ProductService {
             ProductRequest request
     ) {
 
-        Product product = productRepository.findById(id)
-                .orElseThrow(() ->
-                        new ProductNotFoundException(
-                                "Product not found with id " + id
-                        )
-                );
+        Product product = productRepository.findById(id);
 
         product.setName(request.name());
         product.setPrice(request.price());
@@ -86,8 +76,12 @@ public class ProductService {
     // Xóa sản phẩm
     public void deleteProduct(Long id) {
 
-        if (!productRepository.existsById(id)) {
-            throw new ProductNotFoundException("Product not found with id " + id);
+        if (id == null) {
+            throw new ProductNotFoundException("Id is null");
+        }
+        Product product = productRepository.findById(id);
+        if (product == null) {
+            throw new ProductNotFoundException("Product id is null");
         }
 
         productRepository.deleteById(id);

@@ -8,6 +8,17 @@ public class Product {
     private BigDecimal price;
     private Integer quantity;
 
+    @Override
+    public String
+    toString() {
+        return "Product{" +
+                "id=" + id +
+                ", name='" + name + '\'' +
+                ", price=" + price +
+                ", quantity=" + quantity +
+                '}';
+    }
+
     public Product() {
     }
 
