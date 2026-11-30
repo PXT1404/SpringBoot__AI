@@ -5,6 +5,8 @@ import com.example.streamapidemo.dto.Product;
 
 import java.util.List;
 
+import static com.fasterxml.jackson.databind.cfg.CoercionInputShape.String;
+
 public class Main {
     public static void main(String[] args) {
         List<Product> products = ProductData.getSampleProducts();
