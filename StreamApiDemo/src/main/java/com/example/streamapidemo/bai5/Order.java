@@ -15,6 +15,17 @@ public class Order {
 
     private LocalDateTime createdAt;
 
+    @Override
+    public String toString() {
+        return "Order{" +
+                "id=" + id +
+                ", userId=" + userId +
+                ", totalAmount=" + totalAmount +
+                ", status=" + status +
+                ", createdAt=" + createdAt +
+                '}';
+    }
+
     public enum Status {
         PENDING,
         CONFIRMED,
