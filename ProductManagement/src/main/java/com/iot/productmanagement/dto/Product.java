@@ -1,0 +1,57 @@
+package com.iot.productmanagement.dto;
+
+import com.iot.productmanagement.exception.InsufficientStockException;
+
+import java.math.BigDecimal;
+
+public class Product {
+
+    private Long id;
+
+    private String name;
+
+    private BigDecimal price;
+
+    private int stock;
+
+    public Product(Long id, String name, BigDecimal price, int stock) {
+
+        this.id = id;
+        this.name = name;
+        this.price = price;
+        this.stock = stock;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public BigDecimal getPrice() {
+        return price;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public void decreaseStock(int quantity) {
+
+        if (quantity <= 0) {
+            throw new IllegalArgumentException(
+                    "Quantity must be greater than zero"
+            );
+        }
+
+        if (stock < quantity) {
+            throw new InsufficientStockException(
+                    "Not enough stock for product: " + name
+            );
+        }
+
+        stock -= quantity;
+    }
+}
