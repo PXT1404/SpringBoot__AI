@@ -60,7 +60,6 @@ public class OrderItem {
         return "OrderItem{" +
                 "productId=" + productId +
                 ", productName='" + productName + '\'' +
-                ", unitPrice=" + unitPrice +
                 ", quantity=" + quantity +
                 '}';
     }
