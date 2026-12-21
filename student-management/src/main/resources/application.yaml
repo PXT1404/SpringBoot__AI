@@ -1,0 +1,2 @@
+spring.application.name=student-managements
+server.port=8081
