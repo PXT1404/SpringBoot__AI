@@ -2,11 +2,12 @@ package com.example.productservice.dto.request;
 
 import java.math.BigDecimal;
 
-// PUT: gửi đầy đủ dữ liệu cần thay thế
-public record ProductUpdateRequest(
+// Dữ liệu Client gửi lên để tạo sản phẩm
+public record CreateProductRequest(
         String name,
         String description,
         BigDecimal price,
-        Integer stock
+        Integer quantity,
+        String category
 ) {
 }

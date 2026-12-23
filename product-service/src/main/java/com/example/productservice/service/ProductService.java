@@ -1,150 +1,208 @@
 package com.example.productservice.service;
 
-import com.example.productservice.dto.request.*;
+import com.example.productservice.domain.Product;
+import com.example.productservice.domain.ProductStatus;
+import com.example.productservice.dto.request.CreateProductRequest;
+import com.example.productservice.dto.request.PatchProductRequest;
+import com.example.productservice.dto.request.UpdateProductRequest;
+import com.example.productservice.dto.response.PageResponse;
 import com.example.productservice.dto.response.ProductResponse;
-import org.springframework.http.HttpStatus;
+import com.example.productservice.exception.ProductNotFoundException;
+import com.example.productservice.mapper.ProductMapper;
+import com.example.productservice.repository.ProductRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class ProductService {
 
-    // Giả lập Database bằng ConcurrentHashMap
-    private final Map<Long, ProductResponse> products =
-            new ConcurrentHashMap<>();
+    private final ProductRepository productRepository;
 
-    // Tự động tạo ID
-    private final AtomicLong sequence = new AtomicLong(0);
+    private final ProductMapper productMapper;
 
-    // Tìm sản phầm theo tên ( Tìm đúng chính xác)
-    public List<ProductResponse> findByName(String name){
-        if( name == null || name.isBlank()) return Collections.emptyList();
+    public ProductService(
+            ProductRepository productRepository,
+            ProductMapper productMapper
+    ) {
 
-        String keyword = name.trim().toLowerCase();
-
-        List<ProductResponse> responseList = products.values().stream()
-                .filter(productResponse -> productResponse.name().toLowerCase().contains(keyword))
-                .toList();
-
-        if (responseList.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Product not found by " + name
-            );
-        }
-
-        return responseList;
+        this.productRepository = productRepository;
+        this.productMapper = productMapper;
     }
 
-    // Lấy tất cả sản phẩm
+    // 1. Tạo sản phẩm
+    public ProductResponse create(CreateProductRequest request) {
+
+        if(request == null ){
+            throw new IllegalArgumentException("Chua co thong tin san pham");
+        }
+
+        if (request.quantity() < 0){
+            throw new IllegalArgumentException("Quantity is not 0");
+        }
+
+        if(request.price() == null
+                || request.price().compareTo(BigDecimal.ZERO) <= 0){
+            throw new ProductNotFoundException("Price is than 0");
+        }
+
+        Product product = productMapper.toProduct(request);
+
+
+        Product savedProduct = productRepository.save(product);
+
+        return productMapper.toResponse(savedProduct);
+    }
+
+    // 2. Lấy danh sách sản phẩm
     public List<ProductResponse> findAll() {
 
-        return products.values()
+        return productRepository.findAll()
                 .stream()
-                .sorted(Comparator.comparing(ProductResponse::id))
+                .filter(product -> product.status() == ProductStatus.ACTIVE)
+                .map(productMapper::toResponse)
                 .toList();
     }
 
-    // Tìm sản phẩm theo ID
+    // 3. Lấy chi tiết sản phẩm
     public ProductResponse findById(Long id) {
 
-        ProductResponse product = products.get(id);
+        Product product = getProductOrThrow(id);
 
-        if (product == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Product not found"
-            );
-        }
-
-        return product;
+        return productMapper.toResponse(product);
     }
 
-    // Tạo sản phẩm
-    public ProductResponse create(ProductCreateRequest request) {
-
-        Long id = sequence.incrementAndGet();
-
-        ProductResponse product = new ProductResponse(
-                id,
-                request.name(),
-                request.description(),
-                request.price(),
-                request.stock()
-        );
-
-        products.put(id, product);
-
-        return product;
-    }
-
-    // PUT: Thay thế thông tin sản phẩm
+    // 4. Cập nhật toàn bộ sản phẩm
     public ProductResponse update(
             Long id,
-            ProductUpdateRequest request
+            UpdateProductRequest request
     ) {
 
-        findById(id);
+        // Kiểm tra sản phẩm tồn tại
+        getProductOrThrow(id);
 
-        ProductResponse updatedProduct = new ProductResponse(
-                id,
-                request.name(),
-                request.description(),
-                request.price(),
-                request.stock()
-        );
+        // Chuyển Request thành Product
+        Product updatedProduct = productMapper.toProduct(id, request);
 
-        products.put(id, updatedProduct);
+        // Lưu dữ liệu mới
+        Product savedProduct = productRepository.save(updatedProduct);
 
-        return updatedProduct;
+        return productMapper.toResponse(savedProduct);
     }
 
-    // PATCH: Cập nhật một phần thông tin
+    // 5. Cập nhật một phần sản phẩm
     public ProductResponse patch(
             Long id,
-            ProductPatchRequest request
+            PatchProductRequest request
     ) {
 
-        ProductResponse oldProduct = findById(id);
+        Product currentProduct = getProductOrThrow(id);
 
-        ProductResponse updatedProduct = new ProductResponse(
-                id,
-                request.name() != null
-                        ? request.name()
-                        : oldProduct.name(),
-
-                request.description() != null
-                        ? request.description()
-                        : oldProduct.description(),
-
-                request.price() != null
-                        ? request.price()
-                        : oldProduct.price(),
-
-                request.stock() != null
-                        ? request.stock()
-                        : oldProduct.stock()
+        Product updatedProduct = productMapper.applyPatch(
+                currentProduct,
+                request
         );
 
-        products.put(id, updatedProduct);
+        Product savedProduct = productRepository.save(updatedProduct);
 
-        return updatedProduct;
+        return productMapper.toResponse(savedProduct);
     }
 
-    // Xóa sản phẩm
+    // 6. Xóa sản phẩm
     public void delete(Long id) {
 
-        ProductResponse removed = products.remove(id);
+        getProductOrThrow(id);
 
-        if (removed == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Product not found"
+        productRepository.deleteById(id);
+    }
+
+    // 7. Search
+    public PageResponse<ProductResponse> getProducts(
+            int page,
+            int size,
+            String keyword,
+            String category,
+            ProductStatus status
+    ) {
+        if (page < 0) {
+            throw new IllegalArgumentException(
+                    "Page must be greater than or equal to 0"
             );
         }
+
+        if (size <= 0 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Size must be between 1 and 100"
+            );
+        }
+
+        // Lấy dữ liệu từ Repository và sắp xếp theo id
+        List<Product> products = productRepository.findAll();
+
+        products = products.stream()
+                .sorted(Comparator.comparing(Product::id))
+                .toList();
+
+        // Lọc theo keyword
+        if(keyword != null && !keyword.isBlank()){
+            String normalizedKeyword = keyword.trim().toLowerCase();
+
+            products = products.stream()
+                    .filter(product ->
+                            product.name() != null
+                    && product.name().toLowerCase().contains(normalizedKeyword))
+                    .toList();
+
+        }
+
+        // Lọc theo category
+        if(category != null && !category.isBlank()){
+            products = products.stream()
+                    .filter(product ->
+                            product.category().equalsIgnoreCase(category.trim()))
+                    .toList();
+        }
+
+        // Lọc theo status
+        if (status != null){
+            products = products.stream()
+                    .filter(product -> product.status() == status)
+                    .toList();
+        }
+
+        long totalElements = products.size();
+
+        int totalPages = (int) Math.ceil(
+                (double) totalElements/size
+        );
+
+        long offset = (long) page * size;
+
+        int start = (int) Math.min(offset, totalElements);
+
+        int end = (int) Math.min(
+                offset + size,
+                totalElements
+        );
+
+        List<Product> pageProducts = products.subList(start, end);
+
+        List<ProductResponse> content = pageProducts.stream()
+                .map(productMapper::toResponse)
+                .toList();
+
+        return new PageResponse<>(
+                content, page, size, totalElements, totalPages, page< totalPages -1, page > 0
+        );
+
+    }
+    // Hàm dùng chung để kiểm tra sản phẩm
+    private Product getProductOrThrow(Long id) {
+
+        return productRepository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(
+                        "Product " + id  + " not found"
+                ));
     }
 }
