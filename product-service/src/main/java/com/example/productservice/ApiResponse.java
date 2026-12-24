@@ -1,8 +1,10 @@
 package com.example.productservice;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
- public record ApiResponse<T>(
+public record ApiResponse<T>(
         boolean success,
         String message,
         T data,
@@ -22,7 +24,7 @@ import java.time.LocalDateTime;
         );
     }
 
-    public static <T> ApiResponse<T> error(String message) {
+    public static <T> ApiResponse<T> error(String message, Map<String, List<String>> errors) {
 
         return new ApiResponse<>(
                 false,
