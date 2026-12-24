@@ -1,5 +1,7 @@
 package com.example.productservice.domain;
 
+import com.example.productservice.dto.response.OrderItemResponse;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -7,7 +9,7 @@ import java.util.List;
 public record Order(
         Long id,
         Long userId,
-        List<OrderItem> orderItems,
+        List<OrderItemResponse> orderItems,
         Long shippingAddressId,
         String promotionCode,
         OrderStatus status,
